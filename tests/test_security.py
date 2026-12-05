@@ -246,7 +246,7 @@ def test_escaping_leaves_ordinary_names_alone():
 
 
 class _Req:
-    def __init__(self, headers=None, peer="10.0.0.1"):
+    def __init__(self, headers=None, peer="192.0.2.1"):
         self.headers = headers or {}
         self.client = SimpleNamespace(host=peer) if peer else None
 
@@ -256,7 +256,7 @@ def test_client_key_uses_the_socket_peer_when_no_proxy_header_is_configured(monk
     # An unconfigured deployment must not start trusting a header just because
     # a caller sent one: that would let anyone pick their own rate-limit bucket.
     req = _Req({"x-forwarded-for": "1.2.3.4", "fly-client-ip": "5.6.7.8"})
-    assert client_key(req) == "10.0.0.1"
+    assert client_key(req) == "192.0.2.1"
 
 
 def test_client_key_reads_the_configured_header(monkeypatch):
@@ -286,9 +286,9 @@ def test_client_key_refuses_a_value_that_is_not_an_ip(monkeypatch):
     """Without this the bucket key is an arbitrary caller-supplied string, so
     the keyspace is unbounded and an 8KB header becomes an 8KB dict key."""
     monkeypatch.setenv("TRUSTED_CLIENT_IP_HEADER", "X-Forwarded-For")
-    assert client_key(_Req({"x-forwarded-for": "attacker-chosen-bucket-7"})) == "10.0.0.1"
-    assert client_key(_Req({"x-forwarded-for": "A" * 8000})) == "10.0.0.1"
-    assert client_key(_Req({"x-forwarded-for": "   "})) == "10.0.0.1"
+    assert client_key(_Req({"x-forwarded-for": "attacker-chosen-bucket-7"})) == "192.0.2.1"
+    assert client_key(_Req({"x-forwarded-for": "A" * 8000})) == "192.0.2.1"
+    assert client_key(_Req({"x-forwarded-for": "   "})) == "192.0.2.1"
     assert client_key(_Req({"x-forwarded-for": " ,203.0.113.9"})) == "203.0.113.9"
 
 
@@ -310,5 +310,5 @@ def test_checking_an_unseen_key_does_not_store_it():
 
 def test_client_key_falls_back_when_the_configured_header_is_absent(monkeypatch):
     monkeypatch.setenv("TRUSTED_CLIENT_IP_HEADER", "Fly-Client-IP")
-    assert client_key(_Req({})) == "10.0.0.1"
+    assert client_key(_Req({})) == "192.0.2.1"
     assert client_key(_Req({}, peer=None)) == "unknown"
